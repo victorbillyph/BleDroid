@@ -20,6 +20,27 @@ android {
         viewBinding = true
     }
 
+    signingConfigs {
+        create("release") {
+            // As credenciais vêm de variáveis de ambiente (definidas no CI).
+            // Localmente, defina-as em local.properties ou gradle.properties (não commitar).
+            storeFile = System.getenv("KEYSTORE_FILE")?.let { file(it) }
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("KEY_ALIAS") ?: "bletool"
+            keyPassword = System.getenv("KEY_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD")
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            val signing = signingConfigs.getByName("release")
+            if (signing.storeFile != null) {
+                signingConfig = signing
+            }
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

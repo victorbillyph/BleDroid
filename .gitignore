@@ -7,3 +7,9 @@
 /captures
 .externalNativeBuild
 .cxx
+
+# Never commit keystores or passwords!
+*.keystore
+*.jks
+*.p12
+pass.txt

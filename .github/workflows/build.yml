@@ -66,11 +66,28 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Decode keystore from secret
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > bletool-release.keystore
+          echo "KEYSTORE_FILE=$PWD/bletool-release.keystore" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+
+      - name: Build release APK (signed)
+        run: ./gradlew assembleRelease --no-daemon -PversionName=${{ steps.version.outputs.version }}
+        env:
+          KEYSTORE_FILE: ${{ env.KEYSTORE_FILE }}
+          KEYSTORE_PASSWORD: ${{ env.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ env.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ env.KEY_ALIAS }}
+
       - name: Build debug APK
         run: ./gradlew assembleDebug --no-daemon -PversionName=${{ steps.version.outputs.version }}
-
-      - name: Build release APK
-        run: ./gradlew assembleRelease --no-daemon -PversionName=${{ steps.version.outputs.version }}
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
@@ -82,7 +99,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: app-release-v${{ steps.version.outputs.version }}
-          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          path: app/build/outputs/apk/release/app-release.apk
 
       - name: Update version manifest & changelog
         run: |
@@ -118,9 +135,9 @@ jobs:
             Tipo de mudança: **${{ steps.version.outputs.bump }}**
 
             APKs anexados:
-            - `app-debug.apk` (instalável)
-            - `app-release-unsigned.apk` (sem assinatura)
+            - `app-debug.apk` (instalável, debug)
+            - `app-release.apk` (assinado, para distribuição)
 
           files: |
             app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/apk/release/app-release-unsigned.apk
+            app/build/outputs/apk/release/app-release.apk
