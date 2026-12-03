@@ -18,3 +18,7 @@ Formato de versionamento (adaptado do SemVer):
 ## [0.1.1] - 2026-12-03
 
 - fix: corrige release sem depender de permissao de PR
+
+## [0.2.0] - 2026-12-03
+
+- feat: assinatura automatica do APK de release
