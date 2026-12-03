@@ -22,3 +22,7 @@ Formato de versionamento (adaptado do SemVer):
 ## [0.2.0] - 2026-12-03
 
 - feat: assinatura automatica do APK de release
+
+## [0.3.0] - 2026-12-03
+
+- feat: prepara metadados para submissao ao F-Droid (licenca, fastlane, build metadata)
