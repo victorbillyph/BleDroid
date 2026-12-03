@@ -60,6 +60,24 @@ O APK sai em `app/build/outputs/apk/debug/app-debug.apk`.
 > (gerados automaticamente pelo Android Studio). Basta abrir o projeto no
 > Android Studio, que ele resolve tudo.
 
+## Versionamento
+
+O projeto usa versionamento automático via GitHub Actions (release-please),
+baseado em convenção de commits:
+
+| Tipo de mudança | Padrão de commit | Bump de versão |
+|---|---|---|
+| Impactante | `feat!:` ou `BREAKING CHANGE` | **x.0.0** |
+| Média | `feat:` | **0.x.0** |
+| Mini correção | `fix:` / `chore:` / `docs:` | **0.0.x** |
+
+Ao dar push na branch `main`, o workflow:
+1. Analisa os commits e calcula a nova versão
+2. Compila o APK
+3. Cria um **GitHub Release** com o APK anexado (se houve mudança de versão)
+
+O histórico de versões fica no [`CHANGELOG.md`](CHANGELOG.md).
+
 ## Permissões
 
 O app solicita em tempo de execução (Android 6+):

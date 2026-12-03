@@ -11,8 +11,9 @@ android {
         applicationId = "com.bletool"
         minSdk = 23
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        // Versão: x.0.0 (impactante) / 0.x.0 (média) / 0.0.x (mini correção)
+        versionCode = (project.findProperty("versionCode") as String? ?: "1").toInt()
+        versionName = project.findProperty("versionName") as String? ?: "0.1.0"
     }
 
     buildFeatures {

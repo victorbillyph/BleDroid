@@ -1,12 +1,38 @@
-name: Build Android APK
+name: Build & Release
 
 on:
   push:
     branches: [ "main", "master" ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+  pull-requests: write
+
 jobs:
+  # Gera/gerencia versão e release automaticamente baseado nos commits.
+  # Convenção de commits:
+  #   feat! / BREAKING CHANGE -> x.0.0 (impactante)
+  #   feat                    -> 0.x.0 (média mudança)
+  #   fix / chore / docs      -> 0.0.x (mini correção)
+  release-please:
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: google-github-actions/release-please-action@v4
+        id: release
+        with:
+          release-type: simple
+          package-name: BleDroid
+          # Versão inicial do projeto
+          bootstrap-sha: ${{ github.sha }}
+
+  # Compila o APK e, se houve release, anexa o APK ao release.
   build:
+    needs: release-please
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -21,14 +47,41 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Determine version
+        id: version
+        run: |
+          if [ "${{ needs.release-please.outputs.release_created }}" = "true" ]; then
+            echo "VERSION_NAME=${{ needs.release-please.outputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "VERSION_NAME=0.1.0" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon
+      - name: Build release APK
+        run: ./gradlew assembleRelease --no-daemon -PversionName=${{ steps.version.outputs.VERSION_NAME }}
 
-      - name: Upload APK artifact
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --no-daemon -PversionName=${{ steps.version.outputs.VERSION_NAME }}
+
+      - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Attach APKs to GitHub Release
+        if: needs.release-please.outputs.release_created == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.release-please.outputs.tag_name }}
+          files: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/release/app-release-unsigned.apk
