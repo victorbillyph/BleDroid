@@ -10,33 +10,13 @@ permissions:
   pull-requests: write
 
 jobs:
-  # Gera/gerencia versão e release automaticamente baseado nos commits.
-  # Convenção de commits:
-  #   feat! / BREAKING CHANGE -> x.0.0 (impactante)
-  #   feat                    -> 0.x.0 (média mudança)
-  #   fix / chore / docs      -> 0.0.x (mini correção)
-  release-please:
-    runs-on: ubuntu-latest
-    outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
-      version: ${{ steps.release.outputs.version }}
-    steps:
-      - uses: google-github-actions/release-please-action@v4
-        id: release
-        with:
-          release-type: simple
-          package-name: BleDroid
-          # Versão inicial do projeto
-          bootstrap-sha: ${{ github.sha }}
-
-  # Compila o APK e, se houve release, anexa o APK ao release.
   build:
-    needs: release-please
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup JDK 17
         uses: actions/setup-java@v4
@@ -47,41 +27,100 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Determine version
+      - name: Determine version bump
         id: version
         run: |
-          if [ "${{ needs.release-please.outputs.release_created }}" = "true" ]; then
-            echo "VERSION_NAME=${{ needs.release-please.outputs.version }}" >> "$GITHUB_OUTPUT"
+          # Lê a mensagem do commit mais recente
+          MSG=$(git log -1 --pretty=%B)
+          echo "Última mensagem de commit: $MSG"
+
+          # Detecta tipo de bump:
+          #   feat! ou BREAKING CHANGE -> major (x.0.0)
+          #   feat                       -> minor (0.x.0)
+          #   fix/chore/docs/outros      -> patch (0.0.x)
+          if echo "$MSG" | grep -qiE 'BREAKING CHANGE|feat!'; then
+            BUMP="major"
+          elif echo "$MSG" | grep -qiE '^feat'; then
+            BUMP="minor"
           else
-            echo "VERSION_NAME=0.1.0" >> "$GITHUB_OUTPUT"
+            BUMP="patch"
           fi
+
+          # Lê versão atual
+          CURRENT=$(cat .release-please-manifest.json | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+          echo "Versão atual: $CURRENT"
+
+          # Calcula nova versão
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT"
+          case "$BUMP" in
+            major) MAJOR=$((MAJOR+1)); MINOR=0; PATCH=0 ;;
+            minor) MINOR=$((MINOR+1)); PATCH=0 ;;
+            patch) PATCH=$((PATCH+1)) ;;
+          esac
+          VERSION="$MAJOR.$MINOR.$PATCH"
+          echo "Nova versão: $VERSION"
+
+          echo "bump=$BUMP" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build release APK
-        run: ./gradlew assembleRelease --no-daemon -PversionName=${{ steps.version.outputs.VERSION_NAME }}
-
       - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon -PversionName=${{ steps.version.outputs.VERSION_NAME }}
+        run: ./gradlew assembleDebug --no-daemon -PversionName=${{ steps.version.outputs.version }}
+
+      - name: Build release APK
+        run: ./gradlew assembleRelease --no-daemon -PversionName=${{ steps.version.outputs.version }}
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
+          name: app-debug-v${{ steps.version.outputs.version }}
           path: app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload release APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: app-release
+          name: app-release-v${{ steps.version.outputs.version }}
           path: app/build/outputs/apk/release/app-release-unsigned.apk
 
-      - name: Attach APKs to GitHub Release
-        if: needs.release-please.outputs.release_created == 'true'
+      - name: Update version manifest & changelog
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          echo "{ \".\": \"$VERSION\" }" > .release-please-manifest.json
+
+          # Adiciona entrada no changelog
+          MSG=$(git log -1 --pretty=%B | head -1)
+          DATE=$(date +%Y-%m-%d)
+          {
+            echo ""
+            echo "## [$VERSION] - $DATE"
+            echo ""
+            echo "- $MSG"
+          } >> CHANGELOG.md
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .release-please-manifest.json CHANGELOG.md
+          git commit -m "chore: bump version to $VERSION" || echo "nada para commitar"
+
+      - name: Push version bump
+        run: git push origin main
+
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ needs.release-please.outputs.tag_name }}
+          tag_name: v${{ steps.version.outputs.version }}
+          name: "BleDroid v${{ steps.version.outputs.version }}"
+          body: |
+            ## BleDroid v${{ steps.version.outputs.version }}
+
+            Tipo de mudança: **${{ steps.version.outputs.bump }}**
+
+            APKs anexados:
+            - `app-debug.apk` (instalável)
+            - `app-release-unsigned.apk` (sem assinatura)
+
           files: |
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/release/app-release-unsigned.apk
