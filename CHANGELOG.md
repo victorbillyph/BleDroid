@@ -14,3 +14,7 @@ Formato de versionamento (adaptado do SemVer):
 - Conexão automática e descoberta de serviços GATT
 - UI adaptativa por presets (Bateria, GPS, UART, Frequência cardíaca, Device Info)
 - Notificações automáticas para características relevantes
+
+## [0.1.1] - 2026-12-03
+
+- fix: corrige release sem depender de permissao de PR
