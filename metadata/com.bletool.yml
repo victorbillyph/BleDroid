@@ -1,0 +1,42 @@
+# Build metadata for F-Droid
+# Application ID: com.bletool
+# This file goes into: https://gitlab.com/fdroid/fdroiddata/-/blob/master/metadata/com.bletool.yml
+
+Categories:
+  - Connectivity
+  - System
+
+License: GPL-3.0-only
+
+AuthorName: victorbillyph
+SourceCode: https://github.com/victorbillyph/BleDroid
+IssueTracker: https://github.com/victorbillyph/BleDroid/issues
+Changelog: https://github.com/victorbillyph/BleDroid/blob/main/CHANGELOG.md
+
+AutoName: BleDroid
+Summary: Bluetooth LE scanner and device manager
+Description: |
+  BleDroid is a free and open-source Bluetooth Low Energy (BLE) tool.
+
+  Scan for nearby BLE devices, connect with a single tap, and let the app
+  automatically discover all GATT services and characteristics. It renders
+  a friendly, purpose-built interface for common services (battery, UART,
+  GPS, heart rate, device info) and a generic listing for unknown services.
+
+  No ads, no tracking, no proprietary dependencies.
+
+RepoType: git
+Repo: https://github.com/victorbillyph/BleDroid
+
+Builds:
+  - versionName: 0.1.1
+    versionCode: 1
+    commit: v0.1.1
+    subdir: app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 0.1.1
+CurrentVersionCode: 1

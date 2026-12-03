@@ -1,0 +1,20 @@
+BleDroid is a free and open-source Bluetooth Low Energy (BLE) tool for Android.
+
+Scan for nearby BLE devices, connect with a single tap, and let the app automatically discover all GATT services and characteristics. BleDroid understands common services and renders a friendly, purpose-built interface for each one:
+
+• Battery — live charge level with a progress bar
+• UART (Nordic UART Service) — send and receive serial data
+• GPS / Location — view coordinates and speed
+• Heart Rate — live beats per minute
+• Device Information — manufacturer, model, and firmware
+
+For unknown services, BleDroid shows a clean generic listing so you can still read and write raw values.
+
+Features:
+• Live BLE scanning with signal strength (RSSI)
+• Automatic service and characteristic discovery
+• Automatic notifications for relevant characteristics
+• Adaptive UI presets for common services
+• Read, write, and subscribe to any characteristic
+
+No ads, no tracking, no proprietary dependencies. Fully free software.

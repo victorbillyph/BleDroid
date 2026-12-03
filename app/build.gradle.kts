@@ -12,8 +12,10 @@ android {
         minSdk = 23
         targetSdk = 34
         // Versão: x.0.0 (impactante) / 0.x.0 (média) / 0.0.x (mini correção)
-        versionCode = (project.findProperty("versionCode") as String? ?: "1").toInt()
-        versionName = project.findProperty("versionName") as String? ?: "0.1.0"
+        // Valores estáticos para o F-Droid extrair via regex.
+        // O CI pode sobrescrever com -PversionName=... -PversionCode=...
+        versionCode = 101
+        versionName = "0.1.1"
     }
 
     buildFeatures {

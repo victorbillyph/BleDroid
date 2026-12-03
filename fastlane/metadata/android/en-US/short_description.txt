@@ -1,0 +1,1 @@
+Bluetooth LE scanner and device manager with automatic service discovery
